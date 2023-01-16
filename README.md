@@ -5,5 +5,3 @@ This is a companion code for the book chapter
 - ???? by S. Teramoto.... in .....
 
 Please refer to the chapter for details.
-
-
