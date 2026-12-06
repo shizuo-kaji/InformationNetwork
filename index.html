@@ -1,0 +1,817 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#0c0f16" />
+    <meta
+      name="description"
+      content="An interactive research environment for a probabilistic graphical model of information sharing and leakage."
+    />
+    <title>Network explorer · Information Network</title>
+    <link rel="icon" href="./web/mark.svg" type="image/svg+xml" />
+    <link rel="preload" href="./web/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="./web/style.css" />
+    <script type="module" src="./web/app.mjs"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to main content</a>
+    <header class="masthead">
+      <div class="mast-inner">
+        <a class="brand" href="#workspace" aria-label="Information Network workspace"
+          ><img src="./web/mark.svg" alt="" /><span>Information Network</span></a
+        >
+        <nav class="navigation" aria-label="Application">
+          <a href="#workspace" data-page="workspace" aria-current="page"
+            ><i data-icon="workspace"></i>Workspace</a
+          >
+          <a href="#experiments" data-page="experiments"><i data-icon="flask"></i>Experiments</a>
+          <a href="#methods" data-page="methods"><i data-icon="book"></i>Methods</a>
+        </nav>
+        <a
+          class="repo-link"
+          href="https://github.com/shizuo-kaji/InformationNetwork"
+          aria-label="GitHub repository"
+          target="_blank"
+          rel="noopener"
+          ><i data-icon="github"></i><span>Repository</span><i data-icon="external"></i
+        ></a>
+      </div>
+    </header>
+    <main id="main" class="main" tabindex="-1">
+      <noscript>This research workspace requires JavaScript to calculate network probabilities.</noscript>
+      <section id="workspace" class="page" aria-labelledby="workspace-title">
+        <div class="page-heading">
+          <div>
+            <h1 id="workspace-title">Network explorer</h1>
+            <p>Explore information transmission and leakage in a probabilistic network.</p>
+          </div>
+          <div class="export-wrap">
+            <button
+              class="button secondary"
+              id="export-toggle"
+              aria-expanded="false"
+              aria-controls="export-menu"
+            >
+              <i data-icon="download"></i>Export results<i class="tiny" data-icon="chevron"></i>
+            </button>
+            <div id="export-menu" class="menu" hidden>
+              <button data-export="json">Full simulation <small>JSON</small></button
+              ><button data-export="figure">Network figure <small>SVG</small></button
+              ><button data-export="agents">Agent probabilities <small>CSV</small></button
+              ><button data-export="edges">Directed links <small>CSV</small></button
+              ><button data-export="history">Solver history <small>CSV</small></button>
+            </div>
+          </div>
+        </div>
+        <div class="metrics" aria-label="Simulation summary">
+          <article class="metric" style="--accent: #a99cff">
+            <div class="metric-label"><i data-icon="nodes"></i>Network size</div>
+            <div class="metric-value"><strong id="m-agents">—</strong><span>agents</span></div>
+            <div class="mini" id="mini-nodes" aria-hidden="true"></div>
+          </article>
+          <article class="metric" style="--accent: #73b5ff">
+            <div class="metric-label"><i data-icon="links"></i>Directed links</div>
+            <div class="metric-value"><strong id="m-links">—</strong><span>links</span></div>
+            <div class="mini" id="mini-links" aria-hidden="true"></div>
+          </article>
+          <article class="metric" style="--accent: #a99cff">
+            <div class="metric-label"><i data-icon="activity"></i>Mean possession</div>
+            <div class="metric-value"><strong id="m-possession">—</strong><span>%</span></div>
+            <div class="mini" id="mini-possession" aria-hidden="true"></div>
+          </article>
+          <article class="metric" style="--accent: #5ddac5">
+            <div class="metric-label"><i data-icon="shield"></i>Leak probability</div>
+            <div class="metric-value"><strong id="m-leak">—</strong><span>%</span></div>
+            <div class="mini" id="mini-leak" aria-hidden="true"></div>
+          </article>
+        </div>
+        <div class="workspace-grid">
+          <article class="panel graph-panel" id="graph-panel">
+            <div class="panel-heading">
+              <h2><i data-icon="network"></i>Network topology</h2>
+              <div class="graph-actions">
+                <div class="segmented" aria-label="Network view">
+                  <button class="active" id="graph-view" aria-pressed="true">
+                    <i data-icon="network"></i><span>Graph</span>
+                  </button>
+                  <button id="table-view" aria-pressed="false">
+                    <i data-icon="table"></i><span>Table</span>
+                  </button>
+                </div>
+                <button
+                  class="icon-btn"
+                  id="expand"
+                  title="Expand network"
+                  aria-label="Expand network"
+                  aria-pressed="false"
+                >
+                  <i data-icon="expand"></i>
+                </button>
+              </div>
+            </div>
+            <div class="plot-shell" id="plot-shell">
+              <div id="network" aria-label="Interactive network graph"></div>
+              <div class="plot-badge">
+                <span class="plot-dot"></span><span id="topology-badge">Small-world</span>
+              </div>
+              <select id="layout" class="layout-picker" aria-label="Graph layout">
+                <option value="spatial">Automatic layout</option>
+                <option value="circular">Circular layout</option>
+                <option value="grouped" hidden disabled>Group layout</option>
+              </select>
+              <div class="legend">
+                <span>Possession probability</span>
+                <div>
+                  <small id="legend-low">—</small><span class="color-ramp"></span
+                  ><small id="legend-high">—</small>
+                </div>
+              </div>
+              <div class="plot-tools">
+                <button id="zoom-in" title="Zoom in" aria-label="Zoom in"><i data-icon="plus"></i></button>
+                <button id="zoom-out" title="Zoom out" aria-label="Zoom out">
+                  <i data-icon="minus"></i>
+                </button>
+                <button id="fit" title="Fit network to view" aria-label="Fit network to view">
+                  <i data-icon="fit"></i>
+                </button>
+              </div>
+            </div>
+            <div class="table-shell" id="agent-table-shell" hidden>
+              <table>
+                <caption class="sr-only">
+                  Agents and their estimated probabilities
+                </caption>
+                <thead>
+                  <tr>
+                    <th aria-sort="ascending"><button data-sort="agent">Agent</button></th>
+                    <th id="agent-group-heading" hidden>Group</th>
+                    <th>
+                      <button data-sort="degree" title="Sort by total incoming and outgoing links">
+                        In / out
+                      </button>
+                    </th>
+                    <th><button data-sort="acquisition">Acquisition</button></th>
+                    <th><button data-sort="divulging">Divulging</button></th>
+                    <th><button data-sort="possession">Possession</button></th>
+                  </tr>
+                </thead>
+                <tbody id="agent-table"></tbody>
+              </table>
+            </div>
+            <dl class="structure-summary" aria-label="Network structure">
+              <div title="Directed links divided by the number of possible directed links">
+                <dt>Link density</dt>
+                <dd id="link-density">—</dd>
+              </div>
+              <div title="Mean number of distinct neighbors per agent">
+                <dt>Mean neighbors</dt>
+                <dd id="mean-neighbors">—</dd>
+              </div>
+              <div title="Connected components when link direction is ignored">
+                <dt>Weak components</dt>
+                <dd id="component-count">—</dd>
+              </div>
+            </dl>
+            <div class="graph-foot">
+              <span id="graph-hint"
+                ><i data-icon="pointer"></i>Drag to pan <b>·</b> Scroll to zoom <b>·</b> Select an agent</span
+              ><span id="solver-status" class="status" role="status">Computing</span>
+            </div>
+            <div class="inspector" id="inspector" hidden>
+              <div><strong id="selected-name"></strong><span id="selected-info"></span></div>
+              <button class="icon-btn" id="close-inspector" aria-label="Close agent details">
+                <i data-icon="x"></i>
+              </button>
+              <details id="agent-links">
+                <summary><span id="agent-links-count"></span><i data-icon="chevron"></i></summary>
+                <div class="scroll">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Neighbor</th>
+                        <th>Incoming delivery</th>
+                        <th>Outgoing delivery</th>
+                      </tr>
+                    </thead>
+                    <tbody id="agent-edges"></tbody>
+                  </table>
+                </div>
+              </details>
+            </div>
+          </article>
+          <aside class="panel parameter-panel">
+            <div class="panel-heading">
+              <h2><i data-icon="sliders"></i>Model parameters</h2>
+              <button
+                class="icon-btn"
+                id="reset"
+                title="Restore default parameters"
+                aria-label="Restore default parameters"
+              >
+                <i data-icon="reset"></i>
+              </button>
+            </div>
+            <form id="parameters">
+              <div class="parameter-body">
+                <label for="topology" class="field-label">Network topology</label>
+                <div class="select-wrap">
+                  <i data-icon="network"></i
+                  ><select id="topology" name="topology">
+                    <option value="small-world">Small-world</option></select
+                  ><i data-icon="chevron"></i>
+                </div>
+                <p id="custom-note" class="basis" hidden></p>
+                <div class="slider-field size-field">
+                  <div>
+                    <label for="size">Number of agents</label><output for="size" id="size-value">48</output>
+                  </div>
+                  <input type="range" id="size" name="size" min="6" max="120" step="1" value="48" />
+                </div>
+                <div class="structure-fields" id="structure-fields" hidden>
+                  <label data-for="erdos-renyi"
+                    >Link probability<input
+                      type="number"
+                      name="connectionProbability"
+                      min="0"
+                      max="1"
+                      step="any"
+                      value="0.12"
+                      required
+                  /></label>
+                  <label data-for="preferential"
+                    >Links per new agent<input
+                      type="number"
+                      name="attachments"
+                      min="1"
+                      max="8"
+                      step="1"
+                      value="2"
+                      required
+                  /></label>
+                  <label data-for="community"
+                    >Number of groups<input
+                      type="number"
+                      name="groupCount"
+                      min="2"
+                      max="8"
+                      step="1"
+                      value="3"
+                      required
+                  /></label>
+                  <label data-for="community"
+                    >Within-group link probability<input
+                      type="number"
+                      name="withinProbability"
+                      min="0"
+                      max="1"
+                      step="any"
+                      value="0.28"
+                      required
+                  /></label>
+                  <label data-for="community"
+                    >Between-group link probability<input
+                      type="number"
+                      name="betweenProbability"
+                      min="0"
+                      max="1"
+                      step="any"
+                      value="0.035"
+                      required
+                  /></label>
+                  <label data-for="community"
+                    >Agent roles<select name="communityRoles">
+                      <option value="all">Unrestricted</option>
+                      <option value="separated">Separated by group</option>
+                    </select></label
+                  >
+                  <p id="structure-help"></p>
+                </div>
+                <div class="rule"></div>
+                <div class="slider-field">
+                  <div>
+                    <label for="delivery">Mean delivery probability <span class="symbol">t</span></label
+                    ><output for="delivery" id="delivery-value">0.16</output>
+                  </div>
+                  <input
+                    type="range"
+                    id="delivery"
+                    name="delivery"
+                    min="0"
+                    max="1"
+                    step="0.01"
+                    value="0.16"
+                  />
+                </div>
+                <div class="slider-field">
+                  <div>
+                    <label for="acquisition">Mean acquisition probability <span class="symbol">a</span></label
+                    ><output for="acquisition" id="acquisition-value">0.05</output>
+                  </div>
+                  <input
+                    type="range"
+                    id="acquisition"
+                    name="acquisition"
+                    min="0"
+                    max="1"
+                    step="0.01"
+                    value="0.05"
+                  />
+                </div>
+                <div class="slider-field">
+                  <div>
+                    <label for="divulging">Mean divulging probability <span class="symbol">d</span></label
+                    ><output for="divulging" id="divulging-value">0.012</output>
+                  </div>
+                  <input
+                    type="range"
+                    id="divulging"
+                    name="divulging"
+                    min="0"
+                    max="1"
+                    step="0.001"
+                    value="0.012"
+                  />
+                </div>
+                <details id="advanced">
+                  <summary>Advanced settings<i data-icon="chevron"></i></summary>
+                  <div class="advanced-body">
+                    <label
+                      >Random seed<input
+                        name="seed"
+                        id="seed"
+                        type="number"
+                        min="0"
+                        max="4294967295"
+                        step="1"
+                        value="42"
+                        required
+                    /></label>
+                    <label data-for="small-world"
+                      >Shortcut probability<input
+                        name="shortcut"
+                        type="number"
+                        min="0"
+                        max="1"
+                        step="0.01"
+                        value="0.24"
+                        required
+                    /></label>
+                    <label data-for="small-world">Add a hub<input name="hub" type="checkbox" /></label>
+                    <label id="hub-field" hidden
+                      >Hub delivery<input
+                        name="hubDelivery"
+                        type="number"
+                        min="0"
+                        max="1"
+                        step="0.01"
+                        value="0.2"
+                        required
+                    /></label>
+                    <label data-for="small-world erdos-renyi preferential community"
+                      >Firewall target<select name="firewallTarget">
+                        <option value="none">None</option>
+                        <option value="acquisition">Acquisition</option>
+                        <option value="divulging">Divulging</option>
+                      </select></label
+                    >
+                    <label id="cutoff-field" hidden
+                      >Degree percentile<input
+                        name="firewallPercentile"
+                        type="number"
+                        min="0"
+                        max="100"
+                        step="1"
+                        value="70"
+                        required
+                    /></label>
+                    <label data-for="barbell" hidden
+                      >Bridge delivery<input
+                        name="bridgeDelivery"
+                        type="number"
+                        min="0"
+                        max="1"
+                        step="0.01"
+                        value="0.5"
+                    /></label>
+                    <label data-spread
+                      >Delivery SD<input
+                        name="deliveryStd"
+                        type="number"
+                        min="0"
+                        max="1"
+                        step="0.001"
+                        value="0.030"
+                        required
+                    /></label>
+                    <label data-spread
+                      >Acquisition SD<input
+                        name="acquisitionStd"
+                        type="number"
+                        min="0"
+                        max="1"
+                        step="0.001"
+                        value="0.025"
+                        required
+                    /></label>
+                    <label data-spread
+                      >Divulging SD<input
+                        name="divulgingStd"
+                        type="number"
+                        min="0"
+                        max="1"
+                        step="0.001"
+                        value="0.003"
+                        required
+                    /></label>
+                    <button class="button secondary small" type="button" id="import">
+                      Import network JSON</button
+                    ><input id="network-file" type="file" accept="application/json,.json" hidden />
+                  </div>
+                </details>
+              </div>
+              <div class="run-area">
+                <button class="button primary" id="run" type="submit">
+                  <i data-icon="play"></i>Run simulation</button
+                ><span id="form-status" role="status"></span>
+              </div>
+            </form>
+          </aside>
+        </div>
+        <details id="group-outcomes" class="panel research-panel" open hidden>
+          <summary>
+            <span><i data-icon="nodes"></i>Community outcomes</span><i data-icon="chevron"></i>
+          </summary>
+          <div class="scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>Group</th>
+                  <th>Agents</th>
+                  <th>Incoming cross-group links</th>
+                  <th>Mean acquisition</th>
+                  <th>Mean possession</th>
+                </tr>
+              </thead>
+              <tbody id="group-table"></tbody>
+            </table>
+          </div>
+        </details>
+        <div class="analysis-grid">
+          <article class="panel chart-panel">
+            <div class="panel-heading">
+              <h2><i data-icon="bars"></i>Possession distribution</h2>
+              <span class="chart-meta" id="dist-meta"></span>
+            </div>
+            <div class="chart" id="distribution"></div>
+            <p class="chart-caption">Agent count by estimated possession probability.</p>
+          </article>
+          <article class="panel chart-panel">
+            <div class="panel-heading">
+              <h2><i data-icon="activity"></i>Belief propagation</h2>
+              <span class="chart-meta" id="hist-meta"></span>
+            </div>
+            <div class="chart" id="history"></div>
+            <div class="chart-caption series-key">
+              <span class="purple">Mean possession</span><span class="mint">Leak probability</span>
+            </div>
+          </article>
+        </div>
+        <details class="panel research-panel" id="sampling-panel">
+          <summary>
+            <span><i data-icon="flask"></i>Monte Carlo comparison</span><i data-icon="chevron"></i>
+          </summary>
+          <div class="sampling-body">
+            <p>
+              Simulate independent transmission cascades on this network and compare their observed leak rate
+              with belief propagation.
+            </p>
+            <form id="sampling-form">
+              <label
+                >Trials<input name="trials" type="number" min="1" max="100000" step="1" value="2000" required
+              /></label>
+              <label
+                >Sampling seed<input
+                  name="seed"
+                  type="number"
+                  min="0"
+                  max="4294967295"
+                  step="1"
+                  value="31415"
+                  required
+              /></label>
+              <button class="button primary" id="sample-run" type="submit">
+                <i data-icon="play"></i>Sample cascades
+              </button>
+              <button class="button secondary" id="sample-cancel" type="button" hidden>Cancel</button>
+            </form>
+            <p id="sample-status" role="status"></p>
+            <dl class="sample-results" id="sample-results" hidden>
+              <div>
+                <dt>Sampled leak rate</dt>
+                <dd id="sample-leak"></dd>
+              </div>
+              <div>
+                <dt>95% Wilson interval</dt>
+                <dd id="sample-interval"></dd>
+              </div>
+              <div>
+                <dt>Sampled mean possession</dt>
+                <dd id="sample-possession"></dd>
+              </div>
+              <div>
+                <dt>Sampled leak minus model estimate</dt>
+                <dd id="sample-difference"></dd>
+              </div>
+            </dl>
+          </div>
+        </details>
+      </section>
+      <section id="experiments" class="page" aria-labelledby="experiments-title" hidden>
+        <div class="page-heading">
+          <div>
+            <h1 id="experiments-title">Parameter sweep</h1>
+            <p>Compare leakage across parameter values using the same network seeds at each step.</p>
+          </div>
+        </div>
+        <div class="experiment-grid">
+          <article class="panel">
+            <div class="panel-heading">
+              <h2><i data-icon="activity"></i>Leak probability</h2>
+              <span class="chart-meta" id="sweep-meta"></span>
+            </div>
+            <div id="sweep-chart" class="sweep-chart">
+              <div class="empty">
+                <i data-icon="flask"></i><strong>No sweep results yet</strong
+                ><span>Run a sweep to compare the mean and range across seeds.</span>
+              </div>
+            </div>
+            <div class="chart-caption series-key">
+              <span class="mint">Mean leak probability</span><span class="band">Minimum–maximum</span>
+            </div>
+          </article>
+          <aside class="panel">
+            <div class="panel-heading">
+              <h2><i data-icon="sliders"></i>Experiment design</h2>
+            </div>
+            <form id="sweep-form" class="sweep-form">
+              <p class="basis" id="sweep-basis"></p>
+              <label
+                >Vary parameter<select name="parameter">
+                  <option value="delivery">Delivery probability</option>
+                  <option value="acquisition">Acquisition probability</option>
+                  <option value="divulging">Divulging probability</option>
+                </select></label
+              >
+              <div class="paired">
+                <label
+                  >From<input name="min" type="number" min="0" max="1" step="any" value="0" required /></label
+                ><label
+                  >To<input name="max" type="number" min="0" max="1" step="any" value="0.5" required
+                /></label>
+              </div>
+              <div class="paired">
+                <label
+                  >Values<input
+                    name="steps"
+                    type="number"
+                    min="2"
+                    max="31"
+                    step="1"
+                    value="11"
+                    required /></label
+                ><label
+                  >Seeds per value<input
+                    name="trials"
+                    type="number"
+                    min="1"
+                    max="30"
+                    step="1"
+                    value="5"
+                    required
+                /></label>
+              </div>
+              <button class="button primary" id="run-sweep" type="submit">
+                <i data-icon="play"></i>Run sweep</button
+              ><button id="cancel-sweep" class="button secondary" type="button" hidden>Cancel sweep</button
+              ><span id="sweep-status" role="status"></span>
+            </form>
+          </aside>
+        </div>
+        <article id="sweep-results" class="panel sweep-results" hidden>
+          <div class="panel-heading">
+            <h2><i data-icon="table"></i>Experiment results</h2>
+            <button class="button secondary small" id="export-sweep">
+              <i data-icon="download"></i>Export runs
+            </button>
+          </div>
+          <div class="scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th id="sweep-column">Parameter</th>
+                  <th>Mean leak</th>
+                  <th>Minimum</th>
+                  <th>Maximum</th>
+                  <th>Converged runs</th>
+                </tr>
+              </thead>
+              <tbody id="sweep-table"></tbody>
+            </table>
+          </div>
+        </article>
+      </section>
+      <section id="methods" class="page" aria-labelledby="methods-title" hidden>
+        <div class="page-heading">
+          <div>
+            <h1 id="methods-title">Model &amp; methods</h1>
+            <p>A probabilistic graphical model of information exchange among agents.</p>
+          </div>
+        </div>
+        <div class="methods-grid">
+          <article class="panel prose">
+            <h2>Transmission model</h2>
+            <p>
+              Each agent independently acquires information with probability <var>aᵢ</var>. A directed edge
+              carries information from agent <var>i</var> to agent <var>j</var> with delivery probability
+              <var>tᵢⱼ</var>. An informed agent divulges it outside the network with probability
+              <var>dᵢ</var>.
+            </p>
+            <figure>
+              <img
+                src="./docs/schematic.svg"
+                alt="Two source agents feed a bottleneck leading to two agents that can divulge information."
+              />
+              <figcaption>The five-agent bottleneck example from the companion notebook.</figcaption>
+              <button class="button secondary small" id="open-example">Explore this example</button>
+            </figure>
+            <h2>Estimating possession and leakage</h2>
+            <p>
+              At each synchronous iteration, an agent updates its outgoing message using its acquisition
+              probability and the incoming messages from neighbors other than the recipient. Messages start at
+              <var>aᵢ tᵢⱼ</var>.
+            </p>
+            <div class="equation">
+              m<sub>i→j</sub> = t<sub>ij</sub> [1 − (1 − a<sub>i</sub>) ∏<sub>k→i, k≠j</sub> (1 −
+              m<sub>k→i</sub>)]
+            </div>
+            <p>
+              The possession estimate <var>qᵢ</var> uses every incoming message. The reported external leak
+              probability combines the agents’ possession and divulging probabilities under the model’s
+              product approximation.
+            </p>
+            <div class="equation">
+              q<sub>i</sub> = 1 − (1 − a<sub>i</sub>) ∏<sub>k→i</sub> (1 − m<sub>k→i</sub>)<br />L = 1 − ∏<sub
+                >i</sub
+              >
+              (1 − q<sub>i</sub>d<sub>i</sub>)
+            </div>
+            <p>
+              On networks with cycles, loopy belief propagation gives approximate marginals. The solver stops
+              when the sum of absolute message changes falls below 10<sup>−5</sup> or after 100 updates. The
+              history chart shows numerical iterations.
+            </p>
+            <h2 class="method-section">Sampling the same network</h2>
+            <p>
+              The Monte Carlo comparison holds the directed graph and all its probabilities fixed. Each trial
+              draws the initial acquisitions. When an agent becomes informed, it has one chance to transmit to
+              each uninformed neighbor over its outgoing links. Each informed agent has one independent chance
+              to divulge. A trial leaks if at least one of those disclosures succeeds.
+            </p>
+            <p>
+              Shared sources can correlate the possession of several agents. The sampled leak rate counts
+              disclosures within each realized cascade and can therefore differ from the product estimate
+              above. The 95% Wilson interval describes sampling uncertainty in the leak rate for this fixed
+              network. An independent sampling seed allows the same trials to be repeated.
+            </p>
+            <a
+              class="text-link"
+              href="https://theoryofcomputing.org/articles/v011a004/"
+              target="_blank"
+              rel="noopener"
+              >Independent cascades <i data-icon="external"></i
+            ></a>
+            <a
+              class="text-link"
+              href="https://www.itl.nist.gov/div898/handbook/prc/section2/prc241.htm"
+              target="_blank"
+              rel="noopener"
+              >Wilson interval <i data-icon="external"></i
+            ></a>
+            <h2 class="method-section">Random network families</h2>
+            <p>
+              These three generators extend the companion notebook with alternative network structures under
+              the same transmission equations.
+            </p>
+            <p>
+              <strong>Erdős–Rényi.</strong> Each unordered pair connects independently with probability
+              <var>p</var>. Expected neighbors per agent equal <var>(n − 1)p</var>.
+            </p>
+            <p>
+              <strong>Preferential attachment.</strong> Starting from a clique of <var>m + 1</var> agents,
+              each new agent connects to <var>m</var> distinct earlier agents, sampled with weights
+              proportional to their degree before that arrival. This favors the growth of hubs.
+            </p>
+            <p>
+              <strong>Community blocks.</strong> Agents are assigned to contiguous groups whose sizes differ
+              by at most one. Independent pair connections use one probability within groups and another
+              between groups. Group layout shows these assigned memberships. Across all three families, a
+              connection creates two directed delivery channels.
+            </p>
+            <p>
+              For Erdős–Rényi and community blocks, increasing a link probability with the same seed and group
+              assignment retains the earlier links and their delivery probabilities. Link density and weak
+              components count structural links, including channels with zero delivery probability.
+            </p>
+            <h2 class="method-section">A cross-group experiment</h2>
+            <p>
+              In this example, 48 agents belong to three groups. Only the first group acquires directly, and
+              only the other two can divulge. Without links between groups the leak probability is zero. The
+              Experiments tab is set to vary the between-group link probability from 0 to 0.12 across five
+              paired seeds. Compare the leak rate with the mean possession reported for each group in the
+              workspace.
+            </p>
+            <a class="button secondary small worked-example" href="?study=communities#workspace"
+              >Open community example</a
+            >
+          </article>
+          <aside class="methods-side">
+            <article class="panel prose">
+              <h2>Research reference</h2>
+              <p>
+                Shinto Teramoto, Shizuo Kaji and Shota Osada (2024).
+                <cite>The Internal Network Structure that Affects Firewall Vulnerability.</cite> In
+                <em>The Law and Ethics of Data Sharing in Health Sciences</em>, pp. 173–198. Section 3
+                describes the model.
+              </p>
+              <a
+                class="text-link"
+                href="https://doi.org/10.1007/978-981-99-6540-3_10"
+                target="_blank"
+                rel="noopener"
+                >Read chapter <i data-icon="external"></i></a
+              ><a
+                class="text-link"
+                href="https://github.com/shizuo-kaji/InformationNetwork/blob/main/firewall_graph.ipynb"
+                target="_blank"
+                rel="noopener"
+                >Original notebook <i data-icon="external"></i
+              ></a>
+            </article>
+            <article class="panel prose">
+              <h2>Reading the workspace</h2>
+              <p>
+                Node color shows possession relative to the displayed network’s minimum and maximum. Larger
+                nodes have more distinct neighbors. Reciprocal links share a line. Select an agent to inspect
+                delivery probabilities in each direction.
+              </p>
+              <p>
+                The sliders set the means of normal samples before clipping to [0, 1]. Set the standard
+                deviations to zero for uniform probabilities. The seed reproduces the graph and its
+                parameters.
+              </p>
+              <p>
+                The Newman–Watts small-world network starts with a ring connecting each agent to its two
+                nearest neighbors on each side. Each ring edge can add one shortcut. Every connection supports
+                delivery in both directions.
+              </p>
+              <p>
+                The serial chain acquires at its first agent and divulges at its last. In a barbell,
+                acquisition is confined to the first clique. The five-agent bottleneck uses the slider values
+                on its eligible agents and links without sampling.
+              </p>
+              <p>
+                Parameter sweeps reuse the workspace’s last completed settings and pair the same seeds across
+                all values. The shaded range spans the observed minimum and maximum.
+              </p>
+            </article>
+            <article class="panel prose">
+              <h2>Interventions and custom networks</h2>
+              <p>
+                In a small-world network, an optional hub adds one agent linked in both directions to every
+                other agent. In the small-world, Erdős–Rényi, preferential attachment, and community networks,
+                a targeted firewall sets acquisition or divulging to zero for agents whose total directed
+                degree exceeds the chosen percentile. Ties at the threshold retain their assigned probability.
+              </p>
+              <p>
+                Import a JSON network under Advanced settings, or reopen a full simulation export. Supply up
+                to 121 agents with consecutive zero-based IDs and one record per directed link. The display
+                label A01 corresponds to ID 0.
+              </p>
+              <pre><code>{"nodes": [
+  {"id": 0, "acquisition": 0.4, "divulging": 0},
+  {"id": 1, "acquisition": 0, "divulging": 0.2}
+], "edges": [
+  {"source": 0, "target": 1, "p": 0.5}
+]}</code></pre>
+            </article>
+          </aside>
+        </div>
+      </section>
+      <footer>
+        <span><img src="./web/mark.svg" alt="" />Information Network</span
+        ><a href="#methods">Teramoto, Kaji &amp; Osada <b>·</b> 2024</a>
+      </footer>
+    </main>
+  </body>
+</html>

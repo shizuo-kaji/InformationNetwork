@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="262" viewBox="0 0 900 262" role="img" aria-labelledby="title description">
+  <title id="title">Information sharing through a five-agent bottleneck</title>
+  <desc id="description">Agents 1 and 2 acquire information with probabilities 0.4 and 0.3 and deliver it to agent 0 with probabilities 0.6 and 0.5. Agent 0 delivers it to agents 3 and 4 with probabilities 0.4 and 0.3. They divulge it to the outside with probabilities 0.3 and 0.7.</desc>
+  <defs>
+    <marker id="acquire" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0 0 8 4 0 8 2 4Z" fill="#107268"/>
+    </marker>
+    <marker id="deliver" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0 0 8 4 0 8 2 4Z" fill="#385d87"/>
+    </marker>
+    <marker id="divulge" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0 0 8 4 0 8 2 4Z" fill="#ab4b2e"/>
+    </marker>
+  </defs>
+  <rect width="900" height="262" rx="9" fill="#ffffff"/>
+  <rect x="200" y="29" width="500" height="176" rx="12" fill="#f5f8fb" stroke="#b2c1d0" stroke-dasharray="5 4"/>
+  <g font-family="Arial, Helvetica, sans-serif" text-anchor="middle">
+    <g fill="#394859" font-size="15" font-weight="600">
+      <text x="82" y="75">Information source</text>
+      <text x="450" y="20">Internal network</text>
+      <text x="818" y="75">Outside network</text>
+    </g>
+    <g fill="none" stroke-width="2.2">
+      <g stroke="#107268" marker-end="url(#acquire)">
+        <path d="M98 109 252 72"/>
+        <path d="M98 123 252 162"/>
+      </g>
+      <g stroke="#385d87" marker-end="url(#deliver)">
+        <path d="M296 73 425 110"/>
+        <path d="M296 162 425 123"/>
+        <path d="M474 110 604 73"/>
+        <path d="M474 123 604 162"/>
+      </g>
+      <path d="M648 72 795 109" stroke="#ab4b2e" marker-end="url(#divulge)"/>
+      <path d="M648 162 795 123" stroke="#ab4b2e" marker-end="url(#divulge)"/>
+    </g>
+    <g font-size="15" font-weight="600">
+      <g fill="#126b63">
+        <text x="164" y="84">0.4</text><text x="164" y="166">0.3</text>
+      </g>
+      <g fill="#365779">
+        <text x="361" y="83">0.6</text><text x="361" y="165">0.5</text>
+        <text x="538" y="83">0.4</text><text x="538" y="165">0.3</text>
+      </g>
+      <g fill="#9a4025">
+        <text x="739" y="84">0.3</text><text x="739" y="166">0.7</text>
+      </g>
+    </g>
+    <g stroke-width="2">
+      <circle cx="82" cy="116.5" r="17" fill="#e5f4ee" stroke="#107268"/>
+      <circle cx="818" cy="116.5" r="17" fill="#fff0e7" stroke="#ab4b2e"/>
+      <g fill="#ffffff" stroke="#385d87">
+        <circle cx="275" cy="67" r="19"/><circle cx="275" cy="167" r="19"/>
+        <circle cx="450" cy="116.5" r="19"/>
+        <circle cx="625" cy="67" r="19"/><circle cx="625" cy="167" r="19"/>
+      </g>
+    </g>
+    <g fill="#213e5f" font-size="18" font-weight="600">
+      <text x="275" y="73">1</text><text x="275" y="173">2</text>
+      <text x="450" y="123">0</text>
+      <text x="625" y="73">3</text><text x="625" y="173">4</text>
+    </g>
+    <circle cx="82" cy="116.5" r="5" fill="#107268"/>
+    <circle cx="818" cy="116.5" r="5" fill="#ab4b2e"/>
+    <g fill="none" stroke-width="2.2">
+      <path d="M227 236h29" stroke="#107268" marker-end="url(#acquire)"/>
+      <path d="M405 236h29" stroke="#385d87" marker-end="url(#deliver)"/>
+      <path d="M566 236h29" stroke="#ab4b2e" marker-end="url(#divulge)"/>
+    </g>
+    <g fill="#384959" font-size="15" text-anchor="start">
+      <text x="268" y="241">Acquisition</text>
+      <text x="446" y="241">Delivery</text>
+      <text x="607" y="241">Divulging</text>
+    </g>
+  </g>
+</svg>
